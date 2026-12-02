@@ -189,8 +189,8 @@ env:
   ORBITKIT_APP_ID: ${{ vars.ORBITKIT_APP_ID }}
 
 steps:
-  - run: npx orbitkit policy set privacy-policy.json
-  - run: npx orbitkit deploy
+  - run: npx @orbitkit-io/cli policy set privacy-policy.json
+  - run: npx @orbitkit-io/cli deploy
 ```
 
 ### Xcode Build Phase
