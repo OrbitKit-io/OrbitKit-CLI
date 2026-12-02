@@ -1,6 +1,6 @@
 .\" Man page for the OrbitKit CLI
 .\" Generate with: groff -man -Tascii orbitkit.1
-.TH ORBITKIT 1 "2026-11-24" "1.2.0" "OrbitKit CLI Manual"
+.TH ORBITKIT 1 "2026-12-02" "2.0.0" "OrbitKit CLI Manual"
 .
 .SH NAME
 orbitkit \- CLI for OrbitKit privacy policy hosting for iOS developers
@@ -50,19 +50,22 @@ Display help for the given command or the main program.
 .SS Account
 .TP
 .B whoami
-Display the authenticated user's email, name, app count, and
-subscription status. Useful for verifying that your API key is
-valid and correctly configured.
+Display the authenticated user's email, name, app count, subscription
+status, tier with its site limit, and published site count. Useful for
+verifying that your API key is valid and correctly configured.
 .TP
 .B status
-Show subscription status and plan, app count, published (subscribed)
-site count, and whether a payment method is on file.
+Show subscription status and billing period, tier and site limit, app
+count and app limit, published site count, and whether a payment
+method is on file.
 .
 .SS App Management
 .TP
 .BI "apps list"
-List all apps in the account. Output includes app ID, name, and
-creation date.
+List all apps in the account. Output includes app ID, name, whether
+the app is published, and creation date. With
+.BR \-\-json ,
+prints the API's entries (\fBappId\fR, \fBappName\fR, \fBpublished\fR, ...).
 .TP
 .BI "apps create " name
 Create a new app with the given display name. Prints the new app ID
@@ -74,11 +77,14 @@ well-known files, deploy history). Prompts for confirmation unless
 .B \-y
 is passed.
 .B This action is irreversible.
+Deleting a published app frees its slot; the subscription doesn't
+change.
 .TP
 .BI "overview " [ appId ]
-Show each capability's status, whether the published site is out of
-date, what still blocks publishing, and the live URLs to paste into
-App Store Connect.
+Show whether the site is published, offline or not published yet,
+each capability's status, whether the published site is out of date,
+what still blocks publishing, and the live URLs to paste into App
+Store Connect.
 .TP
 .BI "profile get " [ appId ]
 Print the app profile: app name, developer, contact emails, App Store
@@ -94,7 +100,27 @@ change; \fBprivacy\fR replaces all privacy answers.
 .BI "deploy " [ appId ]
 Deploy the app's site to production. Renders all configured pages
 (privacy policy, support, deletion, TestFlight, nutrition labels)
-and publishes them. Requires an active subscription.
+and publishes them. Requires an active subscription. An app that
+isn't published yet, including one taken offline, also needs a free
+slot under the tier's limit of published sites: without one the
+deploy fails with
+.B SITE_LIMIT_REACHED
+and the CLI names the next step (a tier with room, with
+.BR "plan change" ,
+or a site to take offline, with
+.BR unpublish ).
+.TP
+.BI "unpublish " [ appId ]
+Take the site offline right away, with no confirmation prompt. Its
+pages switch to the placeholder page and its content is kept; this
+frees its slot. Its AASA file and other well-known files stop being
+served too; caches can keep serving them for up to an hour, and
+Apple's CDN refreshes AASA files on its own schedule (see
+https://orbitkit.io/docs/universal-links/). Any later deploy of the
+app (CLI, dashboard, API, MCP or the GitHub Action) publishes it
+again when a slot is free. The subscription doesn't change; run
+.B orbitkit cancel
+to end it.
 .TP
 .BI "deploy\-history " [ appId ]
 Show the deploy history for the app. Lists deploy timestamps,
@@ -131,7 +157,7 @@ to \fIdir\fR.
 .TP
 .BI "site get " [ appId ]
 Print the current site configuration (name, slug, icon URL,
-domain, subscription status).
+domain, and whether the site is published).
 .TP
 .BI "site update " [ appId ] " " [ \-\-name " " name ] " " [ \-\-description " " desc ] " " [ \-\-slug " " slug ] " " [ \-\-search\-indexing " " true|false ]
 Update site properties. Only provided fields are changed.
@@ -282,18 +308,45 @@ requirements (max 500 chars).
 .
 .SS Billing
 .TP
-.BI "subscribe " [ appId ] " " [ \-\-plan " " yearly | monthly ]
-Publish the app. With an active subscription it is deployed and takes
-a seat. Without one, prints a Stripe Checkout link to open in a
-browser; the app is published once payment completes.
+.BI "subscribe \-\-tier " tier " " [ \-\-plan " " yearly | monthly ]
+Subscribe the account: prints a Stripe Checkout link to open in a
+browser. After payment, run
+.B orbitkit deploy
+for each app to publish. One subscription covers the whole account.
+.I tier
+is \fBindie\fR (up to 5 published sites), \fBstudio\fR (up to 10
+published sites) or \fBagency\fR (up to 100 published sites); the
+billing period defaults to \fByearly\fR (2 months free). Prices:
+https://orbitkit.io/pricing/.
 .TP
-.BI "plan preview " plan
-Show what switching to \fBmonthly\fR or \fByearly\fR would invoice
-today, without changing anything.
+.BI "plan preview " [ tier ] " " [ period ]
+Show what a change of tier, billing period or both would invoice
+today, without changing anything. What you leave out stays as it is.
+Also prints how many sites the change would take offline, when there
+are any.
 .TP
-.BI "plan change " plan
-Switch plans. Bills today: the new plan for every site, minus unused
-time on the current one.
+.BI "plan change " [ tier ] " " [ period ] " " [ \-\-take\-offline " " appId... ]
+Change the tier, the billing period or both; what you leave out stays
+as it is. Moving to a tier with a higher price takes effect once the
+charge for it is paid; the prorated difference for the rest of the
+billing period is charged at once. Moving to a tier with a lower price
+credits the unused difference to the account's balance (used for
+future invoices); it is not paid back to the card. Switching between
+monthly and yearly starts a new billing period on the day of the
+switch, with credit for the unused time.
+.IP
+Moving to a tier that allows fewer sites than are published: you
+choose which sites go offline, with
+.B \-\-take\-offline
+and their app IDs
+.RB ( "orbitkit apps list"
+shows which apps are published). Their pages switch to the placeholder
+page as soon as the change is applied. Their AASA files and other
+well-known files stop being served too; caches can keep serving them
+for up to an hour, and Apple's CDN refreshes AASA files on its own
+schedule (see https://orbitkit.io/docs/universal-links/). Such a change
+applies at once or not at all: if its payment doesn't go through,
+nothing changes and no site goes offline.
 .TP
 .B cancel
 Cancel the subscription at the end of the billing period.
@@ -385,7 +438,8 @@ API-level errors use standard codes:
 .BR UNAUTHORIZED ", " FORBIDDEN ", "
 .BR NOT_FOUND ", " VALIDATION_FAILED ", "
 .BR SUBSCRIPTION_REQUIRED ", " RATE_LIMITED ", "
-.BR APP_LIMIT_REACHED ", " DEPLOY_FAILED .
+.BR APP_LIMIT_REACHED ", " SITE_LIMIT_REACHED ", "
+.BR TIER_LIMIT_EXCEEDED ", " DEPLOY_FAILED ", " GONE .
 .
 .SH EXAMPLES
 .SS Verify your API key
@@ -405,12 +459,22 @@ Apps    3
 .nf
 .RS
 $ orbitkit apps list
-App ID         Name              Created
-\-\-\-\-\-\-\-\-\-\-\-\-\-  \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-  \-\-\-\-\-\-\-\-\-\-
-\-NtestApp123   My Weather App    3/15/2025
+App ID         Name              Published  Created
+\-\-\-\-\-\-\-\-\-\-\-\-\-  \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-  \-\-\-\-\-\-\-\-\-  \-\-\-\-\-\-\-\-\-\-
+\-NtestApp123   My Weather App    no         3/15/2025
 
 $ orbitkit deploy \-NtestApp123
 ✓ Deployed: https://sites.orbitkit.io/my-weather-app/
+.RE
+.fi
+.
+.SS Move to a tier with fewer published sites
+.PP
+.nf
+.RS
+$ orbitkit plan preview indie
+$ orbitkit apps list
+$ orbitkit plan change indie \-\-take\-offline Wq3xT7kLp9Rv2mB5nZ8c Hd4sY1aF6eJ0uK3gN9qP
 .RE
 .fi
 .
