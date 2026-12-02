@@ -48,7 +48,9 @@ const ERROR_GUIDANCE: Record<string, string | ((detail: ErrorDetail) => string)>
   TIER_LIMIT_EXCEEDED: "Run `orbitkit apps list` to see which apps are published, then pass the ones to take offline with --take-offline.",
   VALIDATION_FAILED: "Invalid input. Check the data format and try again.",
   RATE_LIMITED: "Rate limit exceeded. Wait a moment and try again.",
-  APP_LIMIT_REACHED: "App limit reached. Delete an existing app, or move to Agency for up to 100 apps.",
+  // The message above says how many apps to delete and how to hold more
+  // (move to Agency, or first pay or reactivate); the hint only adds the commands.
+  APP_LIMIT_REACHED: "`orbitkit apps list` shows your apps and `orbitkit apps delete <appId>` deletes one.",
   DEPLOY_FAILED: "Deploy failed on the server. Try again or contact support.",
   GONE: "This version of the CLI uses an API endpoint that was removed. Update it: npm install -g @orbitkit-io/cli",
 };
