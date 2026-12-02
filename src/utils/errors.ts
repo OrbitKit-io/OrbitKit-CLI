@@ -27,7 +27,11 @@ function siteLimitGuidance(detail: ErrorDetail): string {
   const upgradeTo = typeof detail.upgradeTo === "string" ? detail.upgradeTo : null;
   if (detail.tier === null) {
     // No tier yet: a change has to name both the tier and the billing period.
-    return `Choose a tier and billing period with \`orbitkit plan change ${upgradeTo ?? "<indie|studio|agency>"} <monthly|yearly>\`, then deploy again.`;
+    // Without upgradeTo the subscription can't be changed now (overdue or
+    // set to cancel), so no command is named: the message says what to do.
+    return upgradeTo
+      ? `Choose a tier and billing period with \`orbitkit plan change ${upgradeTo} <monthly|yearly>\`, then deploy again.`
+      : "";
   }
   if (upgradeTo) {
     return `Run \`orbitkit plan preview ${upgradeTo}\` to see the charge and \`orbitkit plan change ${upgradeTo}\` to move to ${tierName(upgradeTo)}, or ${takeOffline}; then deploy again.`;

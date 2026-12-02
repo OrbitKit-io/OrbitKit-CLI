@@ -29,3 +29,14 @@ test("deploy refused for the site limit names the tier to move to", async () => 
   assert.ok(run.stderr.includes("SITE_LIMIT_REACHED"));
   assert.ok(run.stderr.includes("orbitkit plan change studio"));
 });
+
+test("deploy refused for the site limit with no tier and no upgradeTo names no plan change", async () => {
+  const run = await runCli(["deploy", "app-a"], {
+    "POST /api/apps/app-a/deploy": apiError(402, "SITE_LIMIT_REACHED", [
+      { reason: "site_limit_reached", tier: null, siteLimit: 0, publishedSites: 1, upgradeTo: null },
+    ]),
+  });
+  assert.equal(run.code, 1);
+  assert.ok(run.stderr.includes("SITE_LIMIT_REACHED"));
+  assert.ok(!run.stderr.includes("plan change"));
+});
