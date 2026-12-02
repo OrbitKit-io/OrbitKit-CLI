@@ -36,17 +36,17 @@ orbitkit deploy
 
 | Command | Description |
 |---------|-------------|
-| `orbitkit whoami` | Display authenticated user info |
-| `orbitkit status` | Subscription status, app and published site counts |
+| `orbitkit whoami` | Display authenticated user info: subscription status, tier, published sites |
+| `orbitkit status` | Subscription status, tier and site limit, app and published site counts |
 
 ### App Management
 
 | Command | Description |
 |---------|-------------|
-| `orbitkit apps list` | List all apps |
+| `orbitkit apps list` | List all apps and whether each is published |
 | `orbitkit apps create <name>` | Create a new app |
-| `orbitkit apps delete <appId>` | Delete an app |
-| `orbitkit overview [appId]` | Capability status, what blocks publishing, live URLs |
+| `orbitkit apps delete <appId>` | Delete an app (a published one frees its slot; the subscription doesn't change) |
+| `orbitkit overview [appId]` | Publish status, capability status, what blocks publishing, live URLs |
 | `orbitkit profile get [appId]` | Print the app profile (app info and privacy answers) |
 | `orbitkit profile set [appId] <file>` | Update the app profile from JSON (only the fields in the file) |
 
@@ -55,9 +55,14 @@ orbitkit deploy
 | Command | Description |
 |---------|-------------|
 | `orbitkit deploy [appId]` | Deploy site to production |
+| `orbitkit unpublish [appId]` | Take the site offline (frees its slot; the subscription doesn't change) |
 | `orbitkit preview [appId] [--out dir]` | Render the site without publishing |
 | `orbitkit deploy-history [appId]` | Show deploy history |
 | `orbitkit deploy-history [appId] --entry <id> [--out dir]` | One deploy's pages as published |
+
+An app that isn't published yet, including one taken offline, needs a free slot under your tier's limit of published sites. Without one, `deploy` fails with `SITE_LIMIT_REACHED` and names the next step: a tier with room (`orbitkit plan change <tier>`) or a site to take offline.
+
+`unpublish` takes the site offline right away, with no confirmation prompt: its pages switch to the placeholder page and its content is kept. Its AASA file and other well-known files stop being served too; caches can keep serving them for up to an hour, and Apple's CDN refreshes AASA files on its own schedule (see [Universal Links](https://orbitkit.io/docs/universal-links/)). Any later deploy of the app (CLI, dashboard, API, MCP or the GitHub Action) publishes it again when a slot is free. Your subscription doesn't change; run `orbitkit cancel` to end it.
 
 ### Privacy Policy
 
@@ -141,12 +146,16 @@ orbitkit deploy
 
 | Command | Description |
 |---------|-------------|
-| `orbitkit subscribe [appId] [--plan yearly\|monthly]` | Publish; without a subscription, prints a Stripe Checkout link |
-| `orbitkit plan preview <plan>` | What switching plans would invoice today |
-| `orbitkit plan change <plan>` | Switch between monthly and yearly |
+| `orbitkit subscribe --tier <tier> [--plan yearly\|monthly]` | Subscribe the account: prints a Stripe Checkout link |
+| `orbitkit plan preview [tier] [period]` | What a change of tier or billing period would invoice today |
+| `orbitkit plan change [tier] [period] [--take-offline <appId...>]` | Change the tier, the billing period or both |
 | `orbitkit cancel` | Cancel at the end of the billing period |
 | `orbitkit reactivate` | Undo a pending cancellation |
 | `orbitkit invoices` | List recent invoices |
+
+One subscription covers the whole account. `--tier` is `indie` (up to 5 published sites), `studio` (up to 10 published sites) or `agency` (up to 100 published sites); `--plan` is `monthly` or `yearly` (the default; 2 months free). Prices are on the [pricing page](https://orbitkit.io/pricing/). After paying, run `orbitkit deploy` for each app to publish.
+
+`plan preview` and `plan change` take a tier, a billing period or both (`orbitkit plan change studio`, `orbitkit plan change yearly`, `orbitkit plan change studio yearly`); what you leave out stays as it is. To move to a tier that allows fewer sites than are published, run `orbitkit apps list` to see which apps are published, then pass the ones to take offline to `plan change` with `--take-offline`. Their pages switch to the placeholder page as soon as the change is applied. Their AASA files and other well-known files stop being served too; caches can keep serving them for up to an hour, and Apple's CDN refreshes AASA files on its own schedule (see [Universal Links](https://orbitkit.io/docs/universal-links/)).
 
 API keys and payment methods are managed in the browser at https://orbitkit.io/account/.
 
@@ -180,8 +189,8 @@ env:
   ORBITKIT_APP_ID: ${{ vars.ORBITKIT_APP_ID }}
 
 steps:
-  - run: npx orbitkit policy set privacy-policy.json
-  - run: npx orbitkit deploy
+  - run: npx @orbitkit-io/cli policy set privacy-policy.json
+  - run: npx @orbitkit-io/cli deploy
 ```
 
 ### Xcode Build Phase

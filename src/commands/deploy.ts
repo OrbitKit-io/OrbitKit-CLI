@@ -24,6 +24,21 @@ export function registerDeployCommands(program: Command, env: EnvConfig): void {
     });
 
   program
+    .command("unpublish")
+    .description("Take a site offline: its URLs show a placeholder page and its content is kept")
+    .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
+    .action(async (argAppId?: string) => {
+      requireApiKey(env);
+      const appId = resolveAppId(argAppId, env);
+      const data = assertOk(
+        await new OrbitKitClient(env).post<{ published: boolean }>(`/api/apps/${encodeURIComponent(appId)}/unpublish`)
+      );
+      if (env.json) return printData(data, true);
+      printSuccess(`${appId} is offline. Its content is kept; the next deploy of it, from anywhere, publishes it again when a slot is free.`);
+      process.stdout.write("Your subscription doesn't change; run `orbitkit cancel` to end it.\n");
+    });
+
+  program
     .command("deploy-history")
     .description("Show deploy history, or one deploy's pages with --entry")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
