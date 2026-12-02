@@ -9,10 +9,31 @@ import { appAndArg, outputPages } from "../utils/pages";
 interface Overview {
   appName: string;
   slug: string;
-  subscribed: boolean;
+  /** Whether the site is published (live, counting against the tier's limit). */
+  published: boolean;
   capabilities: Array<{ id: string; status: string }>;
   deploy: { state: string; deployedAt: number | null; publishable: boolean; reviewPending: boolean; missing: string[] };
+  /** The live URLs: null unless the app is deployed and published. */
   live: { baseUrl: string; urls: Record<string, string> } | null;
+}
+
+export type PublishStatus = "never" | "offline" | "current" | "changes";
+
+const PUBLISH_STATUS_TEXT: Record<PublishStatus, string> = {
+  never: "not published",
+  offline: "offline (not published)",
+  current: "published, up to date",
+  changes: "published, with changes not live",
+};
+
+/**
+ * Whether the site is live comes from `published` (and `live`), never from the
+ * deploy state: an app taken offline keeps its deploy. The deploy state only
+ * tells a published site that is up to date from one with changes not live.
+ */
+export function publishStatus(o: Pick<Overview, "published" | "live" | "deploy">): PublishStatus {
+  if (!o.published || !o.live) return o.deploy.deployedAt ? "offline" : "never";
+  return o.deploy.state === "changes" ? "changes" : "current";
 }
 
 export function registerOverviewCommands(program: Command, env: EnvConfig): void {
@@ -27,8 +48,7 @@ export function registerOverviewCommands(program: Command, env: EnvConfig): void
       const data = assertOk(res);
       if (env.json) return printData(data, true);
       const d = data.deploy;
-      const state =
-        d.state === "never" ? "not published" : d.state === "current" ? "published, up to date" : "published, with changes not live";
+      const state = PUBLISH_STATUS_TEXT[publishStatus(data)];
       process.stdout.write(`${data.appName} (${data.slug})\n`);
       process.stdout.write(`Status: ${state}${d.deployedAt ? ` — last deploy ${new Date(d.deployedAt).toLocaleString()}` : ""}\n`);
       process.stdout.write(`Can publish: ${d.publishable ? "yes" : "no"}${d.reviewPending ? " (privacy answers need review)" : ""}\n`);
@@ -43,7 +63,7 @@ export function registerOverviewCommands(program: Command, env: EnvConfig): void
 
   program
     .command("status")
-    .description("Show subscription status, app and published site counts")
+    .description("Show subscription status, tier and site limit, app and published site counts")
     .action(async () => {
       requireApiKey(env);
       printData(assertOk(await new OrbitKitClient(env).get("/api/status")), env.json);

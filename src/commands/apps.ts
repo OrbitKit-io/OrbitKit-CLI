@@ -9,6 +9,8 @@ interface AppRecord {
   appId: string;
   appName: string;
   createdAt: number | { _seconds: number };
+  /** Whether the app's site is published (live, counting against the tier's limit). */
+  published?: boolean;
 }
 
 /** Handle both Unix millis and Firestore Timestamp objects. */
@@ -29,18 +31,22 @@ export function registerAppsCommands(program: Command, env: EnvConfig): void {
 
   apps
     .command("list")
-    .description("List all apps")
+    .description("List all apps and whether each is published")
     .action(async () => {
       requireApiKey(env);
       const client = new OrbitKitClient(env);
       const res = await client.get<AppRecord[]>("/api/apps");
       const data = assertOk(res);
-      const rows = (Array.isArray(data) ? data : []).map((a) => ({
+      const list = Array.isArray(data) ? data : [];
+      // --json prints the API's entries as they are (appId, published, ...), like the other commands.
+      if (env.json) return printData(list, true);
+      const rows = list.map((a) => ({
         "App ID": a.appId,
         Name: a.appName,
+        Published: a.published ? "yes" : "no",
         Created: formatTimestamp(a.createdAt),
       }));
-      printData(rows, env.json);
+      printData(rows, false);
     });
 
   apps
