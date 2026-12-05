@@ -1,9 +1,9 @@
 .\" Man page for the OrbitKit CLI
 .\" Generate with: groff -man -Tascii orbitkit.1
-.TH ORBITKIT 1 "2026-12-02" "2.0.0" "OrbitKit CLI Manual"
+.TH ORBITKIT 1 "2026-12-05" "2.1.0" "OrbitKit CLI Manual"
 .
 .SH NAME
-orbitkit \- CLI for OrbitKit privacy policy hosting for iOS developers
+orbitkit \- CLI for OrbitKit privacy policy hosting for App Store and Google Play apps
 .
 .SH SYNOPSIS
 .B orbitkit
@@ -15,8 +15,9 @@ orbitkit \- CLI for OrbitKit privacy policy hosting for iOS developers
 .SH DESCRIPTION
 .B orbitkit
 is a command-line interface for the OrbitKit platform, which hosts
-privacy policies, support pages, data deletion pages, TestFlight
-landing pages, and Apple App Site Association files for iOS apps.
+privacy policies, support pages, data deletion pages, beta pages,
+Apple App Site Association files and Android Digital Asset Links files
+for apps on the App Store and Google Play.
 .PP
 The CLI wraps the OrbitKit REST API, enabling automation from CI/CD
 pipelines, shell scripts, and developer terminals. It uses API key
@@ -87,13 +88,19 @@ what still blocks publishing, and the live URLs to paste into App
 Store Connect.
 .TP
 .BI "profile get " [ appId ]
-Print the app profile: app name, developer, contact emails, App Store
-link, and the privacy answers the policy, labels and manifest are
-generated from.
+Print the app profile: app name, developer, contact emails, the
+stores the app is in, its App Store and Google Play identities, and the
+privacy answers the policy, labels, Data safety answers and manifest
+are generated from.
 .TP
 .BI "profile set " [ appId ] " " file
 Update the app profile from a JSON file. Only the fields in the file
-change; \fBprivacy\fR replaces all privacy answers.
+change; \fBprivacy\fR replaces the privacy answers, except that a
+store's answers it leaves out (\fBlinked\fR, \fBgoogle\fR,
+\fBgoogleOnly\fR, \fBdataSafety\fR) are kept. \fBstores\fR is
+["apple"], ["google"] or both (absent: App Store only). Apps on Google
+Play set \fBandroidPackage\fR, \fBplayUrl\fR and
+\fBandroidCertFingerprints\fR (SHA-256 of the app signing key).
 .
 .SS Deploy
 .TP
@@ -238,6 +245,22 @@ contain universalLinks, appClips, webCredentials, and/or
 activityContinuation objects. Each contains an appIDs array
 with entries in the format "TEAMID.com.example.app".
 .
+.SS Android Digital Asset Links
+Published at /.well-known/assetlinks.json only while Google Play is one
+of the app's stores; set \fBandroidPackage\fR and
+\fBandroidCertFingerprints\fR with \fBprofile set\fR first.
+.TP
+.BI "assetlinks get " [ appId ]
+Print the assetlinks.json configuration.
+.TP
+.BI "assetlinks set " [ appId ] " " file
+Upload the configuration from a JSON file: appLinks ({ enabled, paths:
+"universal-links" or a list of { pattern, exclude, comment } }),
+passkeys (boolean), extraApps (list of { packageName, fingerprints }).
+.TP
+.BI "assetlinks preview " [ appId ]
+Print the file the next deploy publishes.
+.
 .SS Privacy Manifest
 .TP
 .BI "privacy-manifest get " [ appId ]
@@ -295,16 +318,20 @@ Supported files:
 Remove an uploaded well-known file. The live site changes with the
 next deploy.
 .
-.SS TestFlight Page
+.SS Beta Page
 .TP
 .BI "testflight get " [ appId ]
-Print the TestFlight landing page configuration.
+Print the beta page configuration.
 .TP
 .BI "testflight set " [ appId ] " " file
-Upload TestFlight page config from a JSON file. Required fields:
-enabled (boolean), testFlightUrl (https://testflight.apple.com/join/XXXXXX),
-feedbackEmail. Optional: betaDescription (max 2000 chars),
-requirements (max 500 chars).
+Upload the beta page config from a JSON file. Fields: enabled
+(boolean), testFlightUrl (https://testflight.apple.com/join/XXXXXX),
+playOptInUrl (https://play.google.com/apps/testing/<androidPackage>),
+playGroupUrl (optional Google Group link), feedbackEmail,
+betaDescription (max 2000 chars), requirements (max 500 chars). When
+enabled, a link for one of the app's stores is required. App
+Store-only apps publish the page at /testflight; apps on Google Play
+publish it at /beta.
 .
 .SS Billing
 .TP

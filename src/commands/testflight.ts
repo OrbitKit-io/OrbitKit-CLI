@@ -8,11 +8,11 @@ import { printData, printSuccess } from "../utils/output";
 export function registerTestFlightCommands(program: Command, env: EnvConfig): void {
   const tf = program
     .command("testflight")
-    .description("Manage TestFlight landing page");
+    .description("Manage the beta page (TestFlight, and Google Play testing for apps on Google Play)");
 
   tf
     .command("get")
-    .description("Get TestFlight page config")
+    .description("Get the beta page config")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
     .action(async (argAppId?: string) => {
       requireApiKey(env);
@@ -24,7 +24,7 @@ export function registerTestFlightCommands(program: Command, env: EnvConfig): vo
 
   tf
     .command("set")
-    .description("Upload TestFlight page config from JSON file")
+    .description("Upload the beta page config from a JSON file")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
     .argument("[file]", "Path to JSON file")
     .action(async (argAppId: string, file?: string) => {
@@ -42,6 +42,6 @@ export function registerTestFlightCommands(program: Command, env: EnvConfig): vo
       const client = new OrbitKitClient(env);
       const res = await client.put(`/api/apps/${encodeURIComponent(appId)}/testflight-page`, data);
       assertOk(res);
-      printSuccess("TestFlight page updated.");
+      printSuccess("Beta page updated.");
     });
 }
