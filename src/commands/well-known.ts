@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
 import { printSuccess, printError } from "../utils/output";
 import { appAndArg } from "../utils/pages";
@@ -42,17 +42,9 @@ export function registerWellKnownCommands(program: Command, env: EnvConfig): voi
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
     .argument("[file]", "Path to the file")
     .option("--name <fileName>", "Override file name (auto-detected from path)")
-    .action(async (argAppId: string, file?: string, opts?: { name?: string }) => {
+    .action(async (first?: string, second?: string, opts?: { name?: string }) => {
       requireApiKey(env);
-      let appId: string;
-      let filePath: string;
-      if (file) {
-        appId = resolveAppId(argAppId, env);
-        filePath = file;
-      } else {
-        appId = resolveAppId(undefined, env);
-        filePath = argAppId;
-      }
+      const { appId, file: filePath } = resolveAppAndFile(first, second, env);
 
       // Determine the well-known file name
       const baseName = opts?.name || filePath.split("/").pop() || "";

@@ -1,17 +1,20 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
 import { printData, printSuccess } from "../utils/output";
-import { appAndArg, outputPages } from "../utils/pages";
+import { outputPages } from "../utils/pages";
 
 interface Overview {
   appName: string;
   slug: string;
   /** Whether the site is published (live, counting against the tier's limit). */
   published: boolean;
-  capabilities: Array<{ id: string; status: string }>;
+  /** The stores the app is in. */
+  stores: Array<"apple" | "google">;
+  /** Each capability says which store asks for it ("both": every store). */
+  capabilities: Array<{ id: string; store: "both" | "apple" | "google"; status: string }>;
   deploy: { state: string; deployedAt: number | null; publishable: boolean; reviewPending: boolean; missing: string[] };
   /** The live URLs: null unless the app is deployed and published. */
   live: { baseUrl: string; urls: Record<string, string> } | null;
@@ -54,7 +57,8 @@ export function registerOverviewCommands(program: Command, env: EnvConfig): void
       process.stdout.write(`Can publish: ${d.publishable ? "yes" : "no"}${d.reviewPending ? " (privacy answers need review)" : ""}\n`);
       for (const m of d.missing) process.stdout.write(`  missing: ${m}\n`);
       process.stdout.write("\n");
-      printData(data.capabilities.map((c) => ({ Capability: c.id, Status: c.status })), false);
+      const shown = data.capabilities.filter((c) => c.store === "both" || data.stores.includes(c.store));
+      printData(shown.map((c) => ({ Capability: c.id, Status: c.status })), false);
       if (data.live) {
         process.stdout.write("\n");
         printData(Object.entries(data.live.urls).map(([page, url]) => ({ Page: page, URL: url })), false);
@@ -102,12 +106,7 @@ export function registerOverviewCommands(program: Command, env: EnvConfig): void
     .argument("[file]", "Path to JSON file, e.g. the output of `orbitkit --json profile get`")
     .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      const [argAppId, file] = appAndArg(first, second);
-      const appId = resolveAppId(argAppId, env);
-      if (!file) {
-        process.stderr.write("Error (E2001): A JSON file is required.\n");
-        process.exit(2);
-      }
+      const { appId, file } = resolveAppAndFile(first, second, env);
       const body = JSON.parse(fs.readFileSync(file, "utf-8"));
       const res = await new OrbitKitClient(env).patch(`/api/apps/${encodeURIComponent(appId)}/profile`, body);
       const data = assertOk(res);

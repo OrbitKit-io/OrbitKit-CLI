@@ -78,8 +78,12 @@ try:
 except: pass
 " 2>/dev/null || true)
 
-if [ "$API_ERROR" = "NOT_FOUND" ]; then
-  echo "warning: No AASA configured on OrbitKit for this app. Set up at https://orbitkit.io/dashboard"
+# GET /aasa answers null when the app has no AASA configuration yet.
+if [ "$(echo "$AASA_RESPONSE" | tr -d '[:space:]')" = "null" ]; then
+  echo "warning: No AASA configured on OrbitKit for this app. Set it up on the app's Universal Links page at https://orbitkit.io/dashboard/app/links/"
+  exit 0
+elif [ "$API_ERROR" = "NOT_FOUND" ]; then
+  echo "warning: OrbitKit has no app $ORBITKIT_APP_ID for this API key. Check ORBITKIT_APP_ID. Skipping AASA validation."
   exit 0
 elif [ -n "$API_ERROR" ]; then
   echo "warning: OrbitKit API error: $API_ERROR. Skipping AASA validation."

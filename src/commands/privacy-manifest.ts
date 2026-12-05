@@ -2,10 +2,9 @@ import { Command } from "commander";
 import * as fs from "fs";
 import * as path from "path";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
 import { printData, printSuccess } from "../utils/output";
-import { appAndArg } from "../utils/pages";
 
 /**
  * `orbitkit privacy-manifest …` commands for the iOS PrivacyInfo.xcprivacy file.
@@ -41,18 +40,10 @@ export function registerPrivacyManifestCommands(program: Command, env: EnvConfig
     .command("set")
     .description("Upload privacy manifest config from a JSON file")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
-    .argument("<file>", "Path to JSON file matching the manifest schema")
-    .action(async (argAppId: string, file?: string) => {
+    .argument("[file]", "Path to JSON file matching the manifest schema")
+    .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      let appId: string;
-      let filePath: string;
-      if (file) {
-        appId = resolveAppId(argAppId, env);
-        filePath = file;
-      } else {
-        appId = resolveAppId(undefined, env);
-        filePath = argAppId;
-      }
+      const { appId, file: filePath } = resolveAppAndFile(first, second, env);
       const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
       const client = new OrbitKitClient(env);
       const res = await client.put(`/api/apps/${encodeURIComponent(appId)}/privacy-manifest`, data);
@@ -67,12 +58,7 @@ export function registerPrivacyManifestCommands(program: Command, env: EnvConfig
     .argument("[file]", "Path to JSON file")
     .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      const [argAppId, file] = appAndArg(first, second);
-      const appId = resolveAppId(argAppId, env);
-      if (!file) {
-        process.stderr.write("Error (E2001): A JSON file is required.\n");
-        process.exit(2);
-      }
+      const { appId, file } = resolveAppAndFile(first, second, env);
       const parsed = JSON.parse(fs.readFileSync(file, "utf-8"));
       const body = Array.isArray(parsed) ? { accessedAPIs: parsed } : parsed;
       const res = await new OrbitKitClient(env).put(

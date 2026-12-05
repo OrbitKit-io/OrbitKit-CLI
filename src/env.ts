@@ -8,7 +8,6 @@ export interface EnvConfig {
   appId?: string;
   apiEndpoint: string;
   debug: boolean;
-  noColor: boolean;
   json: boolean;
 }
 
@@ -18,7 +17,6 @@ export function loadEnv(): EnvConfig {
     appId: process.env.ORBITKIT_APP_ID || undefined,
     apiEndpoint: (process.env.ORBITKIT_API_ENDPOINT || "https://api.orbitkit.io").replace(/\/$/, ""),
     debug: process.env.ORBITKIT_DEBUG === "1" || process.env.DEBUG === "1",
-    noColor: !!(process.env.NO_COLOR || process.env.ORBITKIT_NO_COLOR),
     json: false,
   };
 }
@@ -36,6 +34,24 @@ export function resolveAppId(argAppId: string | undefined, env: EnvConfig): stri
     process.exit(2);
   }
   return appId;
+}
+
+/**
+ * `[appId] [file]` arguments: with one argument it is the file and the app ID
+ * comes from ORBITKIT_APP_ID. Exits with E2001 when no file is named.
+ */
+export function resolveAppAndFile(
+  first: string | undefined,
+  second: string | undefined,
+  env: EnvConfig
+): { appId: string; file: string } {
+  const [argAppId, file] = second === undefined ? [undefined, first] : [first, second];
+  const appId = resolveAppId(argAppId, env);
+  if (!file) {
+    process.stderr.write("Error (E2001): A file is required.\n");
+    process.exit(2);
+  }
+  return { appId, file };
 }
 
 /**

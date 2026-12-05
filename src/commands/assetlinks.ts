@@ -1,10 +1,9 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
 import { printData, printSuccess } from "../utils/output";
-import { appAndArg } from "../utils/pages";
 
 /**
  * Android's Digital Asset Links file (/.well-known/assetlinks.json): App
@@ -34,12 +33,7 @@ export function registerAssetLinksCommands(program: Command, env: EnvConfig): vo
     .argument("[file]", "Path to JSON file")
     .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      const [argAppId, file] = appAndArg(first, second);
-      const appId = resolveAppId(argAppId, env);
-      if (!file) {
-        process.stderr.write("Error (E2001): A JSON file is required.\n");
-        process.exit(2);
-      }
+      const { appId, file } = resolveAppAndFile(first, second, env);
       const data = JSON.parse(fs.readFileSync(file, "utf-8"));
       const res = await new OrbitKitClient(env).put(`/api/apps/${encodeURIComponent(appId)}/assetlinks`, data);
       assertOk(res);

@@ -205,6 +205,10 @@ custom domain. Status values:
 (CNAME not yet detected),
 .B pending_ssl
 (DNS verified, SSL certificate being issued),
+.B pending_ownership
+(waiting for the TXT ownership record in
+.IR dnsInstructions ;
+the domain isn't served until it is found),
 .B active
 (fully configured),
 .B error
