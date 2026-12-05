@@ -4,7 +4,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](https://nodejs.org)
 
-Command-line interface for [OrbitKit](https://orbitkit.io) — App Store compliance hosting for iOS developers. Manage your apps, privacy policies, support pages, app site association files, and deployments from the terminal or CI/CD pipelines.
+Command-line interface for [OrbitKit](https://orbitkit.io) — App Store and Google Play compliance hosting for app developers. Manage your apps, privacy policies, support pages, app site association files, and deployments from the terminal or CI/CD pipelines.
 
 ## Installation
 
@@ -49,6 +49,8 @@ orbitkit deploy
 | `orbitkit overview [appId]` | Publish status, capability status, what blocks publishing, live URLs |
 | `orbitkit profile get [appId]` | Print the app profile (app info and privacy answers) |
 | `orbitkit profile set [appId] <file>` | Update the app profile from JSON (only the fields in the file) |
+
+The profile's `stores` (`["apple"]`, `["google"]` or both; absent means App Store only) decides which store pages, files and checklists the app gets. Apps on Google Play carry `androidPackage`, `playUrl` and `androidCertFingerprints`; their privacy answers add `google` on each data type, `googleOnly` types and `dataSafety`. A `privacy` object that leaves out a store's answers (`linked`, `google`, `googleOnly`, `dataSafety`) keeps the stored ones.
 
 ### Deploy
 
@@ -121,6 +123,16 @@ An app that isn't published yet, including one taken offline, needs a free slot 
 | `orbitkit aasa get [appId]` | Print AASA config |
 | `orbitkit aasa set [appId] <file>` | Upload AASA from JSON file |
 
+### Android Digital Asset Links (App Links, passkeys)
+
+Published at `/.well-known/assetlinks.json` only while Google Play is one of the app's stores. Set `androidPackage` and `androidCertFingerprints` with `orbitkit profile set` first.
+
+| Command | Description |
+|---------|-------------|
+| `orbitkit assetlinks get [appId]` | Print the assetlinks.json configuration |
+| `orbitkit assetlinks set [appId] <file>` | Upload from JSON file (`appLinks`, `passkeys`, `extraApps`) |
+| `orbitkit assetlinks preview [appId]` | Print the file the next deploy publishes |
+
 ### Smart App Banner
 
 | Command | Description |
@@ -135,11 +147,13 @@ An app that isn't published yet, including one taken offline, needs a free slot 
 | `orbitkit well-known upload [appId] <file>` | Upload well-known file (Sign in with Apple, Apple Pay, Wallet) |
 | `orbitkit well-known remove [appId] <fileName>` | Remove an uploaded well-known file |
 
-### TestFlight Landing Page
+### Beta Page (TestFlight / Google Play testing)
+
+App Store-only apps get the page at `/testflight`; apps on Google Play get it at `/beta` (with `playOptInUrl`, `https://play.google.com/apps/testing/<androidPackage>`, and an optional `playGroupUrl`).
 
 | Command | Description |
 |---------|-------------|
-| `orbitkit testflight get [appId]` | Print TestFlight page config |
+| `orbitkit testflight get [appId]` | Print beta page config |
 | `orbitkit testflight set [appId] <file>` | Upload from JSON file |
 
 ### Billing

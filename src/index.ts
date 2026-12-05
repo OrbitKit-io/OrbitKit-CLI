@@ -19,6 +19,7 @@ import { registerSiteCommands } from "./commands/site";
 import { registerSupportCommands } from "./commands/support";
 import { registerDeletionCommands } from "./commands/deletion";
 import { registerAasaCommands } from "./commands/aasa";
+import { registerAssetLinksCommands } from "./commands/assetlinks";
 import { registerPrivacyManifestCommands } from "./commands/privacy-manifest";
 import { registerBannerCommands } from "./commands/banner";
 import { registerWellKnownCommands } from "./commands/well-known";
@@ -33,7 +34,7 @@ const program = new Command();
 program
   .name("orbitkit")
   .description("CLI for OrbitKit — App Store compliance hosting for iOS developers")
-  .version("2.0.0")
+  .version("2.1.0")
   .option("--json", "Output as JSON (machine-readable)")
   .option("--debug", "Enable debug output")
   .hook("preAction", (_thisCommand, actionCommand) => {
@@ -55,6 +56,7 @@ registerSiteCommands(program, env);
 registerSupportCommands(program, env);
 registerDeletionCommands(program, env);
 registerAasaCommands(program, env);
+registerAssetLinksCommands(program, env);
 registerPrivacyManifestCommands(program, env);
 registerBannerCommands(program, env);
 registerWellKnownCommands(program, env);
