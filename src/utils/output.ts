@@ -1,9 +1,12 @@
 /**
  * Output formatting utilities.
- * Respects NO_COLOR env var per https://no-color.org/
+ * No color under NO_COLOR (https://no-color.org/, which picocolors honours
+ * itself) or ORBITKIT_NO_COLOR.
  */
 
-import pc from "picocolors";
+import picocolors from "picocolors";
+
+const pc = picocolors.createColors(picocolors.isColorSupported && !process.env.ORBITKIT_NO_COLOR);
 
 /** Print structured data as JSON (--json mode) or human-readable table. */
 export function printData(data: unknown, jsonMode: boolean): void {

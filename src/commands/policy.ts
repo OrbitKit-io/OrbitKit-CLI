@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
 import { printData, printSuccess } from "../utils/output";
 import { appAndArg, outputPages } from "../utils/pages";
@@ -28,18 +28,9 @@ export function registerPolicyCommands(program: Command, env: EnvConfig): void {
     .description("Upload privacy policy from JSON file")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
     .argument("[file]", "Path to JSON file")
-    .action(async (argAppId: string, file?: string) => {
+    .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      // Handle case where appId is omitted and file is in first position
-      let appId: string;
-      let filePath: string;
-      if (file) {
-        appId = resolveAppId(argAppId, env);
-        filePath = file;
-      } else {
-        appId = resolveAppId(undefined, env);
-        filePath = argAppId;
-      }
+      const { appId, file: filePath } = resolveAppAndFile(first, second, env);
       const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
       const client = new OrbitKitClient(env);
       const res = await client.put<{ warnings?: string[] }>(`/api/apps/${encodeURIComponent(appId)}/policy`, data);

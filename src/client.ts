@@ -12,11 +12,6 @@ export interface ApiResponse<T = unknown> {
   requestId?: string;
 }
 
-export interface ApiError {
-  code: string;
-  message: string;
-}
-
 export class OrbitKitClient {
   private apiKey: string;
   private baseUrl: string;

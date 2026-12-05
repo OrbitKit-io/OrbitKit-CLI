@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
 import { printData, printSuccess } from "../utils/output";
 
@@ -135,17 +135,9 @@ export function registerSiteCommands(program: Command, env: EnvConfig): void {
     .description("Upload app icon")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
     .argument("[file]", "Path to icon image (PNG/JPEG, max 2MB)")
-    .action(async (argAppId: string, file?: string) => {
+    .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      let appId: string;
-      let filePath: string;
-      if (file) {
-        appId = resolveAppId(argAppId, env);
-        filePath = file;
-      } else {
-        appId = resolveAppId(undefined, env);
-        filePath = argAppId;
-      }
+      const { appId, file: filePath } = resolveAppAndFile(first, second, env);
       const buffer = fs.readFileSync(filePath);
       const ext = filePath.toLowerCase().split(".").pop();
       const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";

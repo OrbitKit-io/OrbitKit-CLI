@@ -1,9 +1,9 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import { OrbitKitClient } from "../client";
-import { EnvConfig, requireApiKey, resolveAppId } from "../env";
+import { EnvConfig, requireApiKey, resolveAppAndFile, resolveAppId } from "../env";
 import { assertOk } from "../utils/errors";
-import { printData, printSuccess } from "../utils/output";
+import { printData, printSuccess, printWarning } from "../utils/output";
 
 export function registerBannerCommands(program: Command, env: EnvConfig): void {
   const banner = program
@@ -27,21 +27,15 @@ export function registerBannerCommands(program: Command, env: EnvConfig): void {
     .description("Upload Smart App Banner config from JSON file")
     .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
     .argument("[file]", "Path to JSON file")
-    .action(async (argAppId: string, file?: string) => {
+    .action(async (first?: string, second?: string) => {
       requireApiKey(env);
-      let appId: string;
-      let filePath: string;
-      if (file) {
-        appId = resolveAppId(argAppId, env);
-        filePath = file;
-      } else {
-        appId = resolveAppId(undefined, env);
-        filePath = argAppId;
-      }
+      const { appId, file: filePath } = resolveAppAndFile(first, second, env);
       const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
       const client = new OrbitKitClient(env);
-      const res = await client.put(`/api/apps/${encodeURIComponent(appId)}/site/smart-banner`, data);
-      assertOk(res);
+      const res = await client.put<{ warnings?: string[] }>(`/api/apps/${encodeURIComponent(appId)}/site/smart-banner`, data);
+      const saved = assertOk(res);
+      // E.g. an appStoreId that differs from the app's App Store URL is ignored.
+      for (const warning of saved?.warnings ?? []) printWarning(warning);
       printSuccess("Smart App Banner updated.");
     });
 }

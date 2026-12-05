@@ -13,7 +13,8 @@ function overview(published: boolean, state: "never" | "current" | "changes") {
     appName: "Weather",
     slug: "weather",
     published,
-    capabilities: [{ id: "privacy", status: "ready" }],
+    stores: ["apple"],
+    capabilities: [{ id: "privacy-policy", store: "both", status: "done" }],
     deploy: { state, deployedAt: deployed ? DEPLOYED_AT : null, publishable: true, reviewPending: false, missing: [] },
     live: published && deployed
       ? { baseUrl: "https://sites.orbitkit.io/weather", urls: { privacy: "https://sites.orbitkit.io/weather/privacy" } }

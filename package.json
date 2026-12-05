@@ -1,6 +1,6 @@
 {
   "name": "@orbitkit-io/cli",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "CLI for OrbitKit — App Store and Google Play compliance hosting for app developers",
   "bin": {
     "orbitkit": "dist/index.js"
