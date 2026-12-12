@@ -1,6 +1,6 @@
 .\" Man page for the OrbitKit CLI
 .\" Generate with: groff -man -Tascii orbitkit.1
-.TH ORBITKIT 1 "2026-12-05" "2.1.1" "OrbitKit CLI Manual"
+.TH ORBITKIT 1 "2026-12-11" "2.2.0" "OrbitKit CLI Manual"
 .
 .SH NAME
 orbitkit \- CLI for OrbitKit privacy policy hosting for App Store and Google Play apps
@@ -216,6 +216,17 @@ the domain isn't served until it is found),
 .TP
 .BI "site domain remove " [ appId ]
 Remove the custom domain and associated SSL certificate.
+.TP
+.BI "site app\-ads set " [ appId ] " " file
+Set app\-ads.txt from a file. Ad networks read it from the root of the
+developer website, so it needs a custom domain; a deploy publishes it at
+https://<domain>/app\-ads.txt.
+.TP
+.BI "site app\-ads get " [ appId ]
+Print the saved app\-ads.txt.
+.TP
+.BI "site app\-ads clear " [ appId ]
+Remove app\-ads.txt; the next deploy takes it off the domain.
 .
 .SS Support Page
 .TP
@@ -336,6 +347,18 @@ betaDescription (max 2000 chars), requirements (max 500 chars). When
 enabled, a link for one of the app's stores is required. App
 Store-only apps publish the page at /testflight; apps on Google Play
 publish it at /beta.
+.
+.SS Terms of Use Page
+.TP
+.BI "terms get " [ appId ]
+Print the Terms of Use page configuration.
+.TP
+.BI "terms set " [ appId ] " " file
+Upload the Terms of Use page config from a JSON file. Fields: enabled
+(boolean), source (apple\-standard or custom), customText (plain text,
+max 50000 chars; required for custom), subscriptionSection (boolean).
+apple\-standard states that Apple's Standard EULA applies and is only
+for App Store apps. The page is published at /terms.
 .
 .SS Billing
 .TP
