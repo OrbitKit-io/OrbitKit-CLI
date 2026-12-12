@@ -130,6 +130,61 @@ export function registerSiteCommands(program: Command, env: EnvConfig): void {
       }
     });
 
+  // app-ads.txt: served at https://<custom domain>/app-ads.txt; the API
+  // refuses it for an app without a custom domain.
+  const appAds = site
+    .command("app-ads")
+    .description("Manage app-ads.txt (served at your custom domain's root; needs a custom domain)");
+
+  appAds
+    .command("set")
+    .description("Set app-ads.txt from a file")
+    .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
+    .argument("[file]", "Path to your app-ads.txt")
+    .action(async (first?: string, second?: string) => {
+      requireApiKey(env);
+      const { appId, file: filePath } = resolveAppAndFile(first, second, env);
+      const text = fs.readFileSync(filePath, "utf-8");
+      const client = new OrbitKitClient(env);
+      const res = await client.patch(`/api/apps/${encodeURIComponent(appId)}/site`, { appAdsTxt: text });
+      assertOk(res);
+      printSuccess(`app-ads.txt saved. Run \`orbitkit deploy ${appId}\` to publish it at your custom domain.`);
+    });
+
+  appAds
+    .command("get")
+    .description("Print the saved app-ads.txt")
+    .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
+    .action(async (argAppId?: string) => {
+      requireApiKey(env);
+      const appId = resolveAppId(argAppId, env);
+      const client = new OrbitKitClient(env);
+      const res = await client.get(`/api/apps/${encodeURIComponent(appId)}/site`);
+      const data = assertOk(res) as { appAdsTxt?: string } | null;
+      const text = data?.appAdsTxt ?? "";
+      if (env.json) {
+        printData({ appAdsTxt: text }, true);
+      } else if (!text) {
+        // eslint-disable-next-line no-console
+        console.log("(no app-ads.txt set)");
+      } else {
+        process.stdout.write(text);
+      }
+    });
+
+  appAds
+    .command("clear")
+    .description("Remove app-ads.txt")
+    .argument("[appId]", "App ID (or set ORBITKIT_APP_ID)")
+    .action(async (argAppId?: string) => {
+      requireApiKey(env);
+      const appId = resolveAppId(argAppId, env);
+      const client = new OrbitKitClient(env);
+      const res = await client.patch(`/api/apps/${encodeURIComponent(appId)}/site`, { appAdsTxt: null });
+      assertOk(res);
+      printSuccess("app-ads.txt cleared. Run `orbitkit deploy` to remove it from your custom domain.");
+    });
+
   site
     .command("icon")
     .description("Upload app icon")

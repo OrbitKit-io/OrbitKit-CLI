@@ -88,6 +88,9 @@ An app that isn't published yet, including one taken offline, needs a free slot 
 | `orbitkit site domain set [appId] <domain>` | Configure custom domain |
 | `orbitkit site domain status [appId]` | Check DNS/SSL status |
 | `orbitkit site domain remove [appId]` | Remove custom domain |
+| `orbitkit site app-ads set [appId] <file>` | Set app-ads.txt (needs a custom domain; served at `https://<domain>/app-ads.txt`) |
+| `orbitkit site app-ads get [appId]` | Print the saved app-ads.txt |
+| `orbitkit site app-ads clear [appId]` | Remove app-ads.txt |
 
 `--search-indexing` controls whether search engines may index the hosted pages (default `true`); TestFlight beta pages are always excluded. A deploy is required for the change to take effect.
 
@@ -155,6 +158,15 @@ App Store-only apps get the page at `/testflight`; apps on Google Play get it at
 |---------|-------------|
 | `orbitkit testflight get [appId]` | Print beta page config |
 | `orbitkit testflight set [appId] <file>` | Upload from JSON file |
+
+### Terms of Use Page
+
+Published at `/terms`. `source` is `apple-standard` (states that Apple's Standard EULA applies; App Store apps only) or `custom` (your own terms in `customText`, plain text, up to 50,000 characters). `subscriptionSection: true` adds links to Apple's and Google Play's help for cancelling a subscription.
+
+| Command | Description |
+|---------|-------------|
+| `orbitkit terms get [appId]` | Print the Terms of Use page config |
+| `orbitkit terms set [appId] <file>` | Upload from JSON file, e.g. `{"enabled": true, "source": "apple-standard", "subscriptionSection": true}` |
 
 ### Billing
 
